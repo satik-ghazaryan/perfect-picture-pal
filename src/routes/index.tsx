@@ -85,7 +85,7 @@ const policies = [
     paragraphs: [
       "Ամրագրումը կարող եք չեղարկել մեկնումից առնվազն 24 ժամ առաջ և ստանալ ամբողջական վերադարձ։",
       "24 ժամից պակաս մնալու դեպքում վերադարձ չի կատարվում, քանի որ տեղը Արմավիրից մեկնող խմբում արդեն ամրագրված է։",
-      "Չեղարկման համար զանգահարեք +374 10 000 000 կամ գրեք WhatsApp-ով՝ նշելով տոմսի կոդը։",
+      "Չեղարկման համար զանգահարեք +374 94 158 020 կամ գրեք WhatsApp-ով՝ նշելով տոմսի կոդը։",
     ],
   },
   {
@@ -485,7 +485,7 @@ function Index() {
             <p className="text-sm font-bold">Կապ մեզ հետ</p>
             <ul className="mt-3 space-y-2 text-xs text-navy-foreground/70">
               <li className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5" /> +374 10 000 000
+                <Phone className="h-3.5 w-3.5" /> +374 94 158 020
               </li>
               <li className="flex items-center gap-2">
                 <MessageCircle className="h-3.5 w-3.5" /> WhatsApp / Viber
