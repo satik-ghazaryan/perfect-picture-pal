@@ -17,7 +17,6 @@ SETTINGS = {
     "telegram_bot": ("TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET"),
     "database": ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"),
     "chat_api": ("CHAT_INTENT_API_SECRET",),
-    "ideas_api": ("IDEAS_API_SECRET",),
 }
 
 # Each probe is harmless: invalid input is rejected before anything is written.

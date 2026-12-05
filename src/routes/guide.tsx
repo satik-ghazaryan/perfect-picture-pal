@@ -250,7 +250,7 @@ function GuideHome({
         phone: booking.phone,
         email: "",
         seats: booking.adults + booking.children,
-        paymentStatus: booking.paymentStatus === "SUCCESS" ? "Վճարված" : "Սիմուլացված",
+        paymentStatus: booking.paymentStatus === "SUCCESS" ? "Վճարված" : "Չվճարված",
         notes:
           booking.attendance === "present"
             ? "Ներկա"

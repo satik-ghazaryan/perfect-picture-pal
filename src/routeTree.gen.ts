@@ -23,15 +23,10 @@ import { Route as ApiTourChatRouteImport } from './routes/api/tour-chat'
 import { Route as ToursIdRouteImport } from './routes/tours/$id'
 import { Route as ApiBookingsLookupRouteImport } from './routes/api/bookings/lookup'
 import { Route as ApiHealthSetupRouteImport } from './routes/api/health/setup'
-import { Route as ApiIdeasGenerateRouteImport } from './routes/api/ideas/generate'
 import { Route as ApiNotificationsDispatchRouteImport } from './routes/api/notifications/dispatch'
-import { Route as ApiPaymentArcaCallbackRouteImport } from './routes/api/payment/arca-callback'
-import { Route as ApiPaymentIdramCallbackRouteImport } from './routes/api/payment/idram-callback'
-import { Route as ApiPaymentTelcellCallbackRouteImport } from './routes/api/payment/telcell-callback'
 import { Route as ApiStaffAccountsRouteImport } from './routes/api/staff/accounts'
 import { Route as ApiVoicePostCallRouteImport } from './routes/api/voice/post-call'
 import { Route as ApiVoiceToursRouteImport } from './routes/api/voice/tours'
-import { Route as ApiIdeasRunsRunIdRouteImport } from './routes/api/ideas/runs.$runId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -103,31 +98,10 @@ const ApiHealthSetupRoute = ApiHealthSetupRouteImport.update({
   path: '/api/health/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiIdeasGenerateRoute = ApiIdeasGenerateRouteImport.update({
-  id: '/api/ideas/generate',
-  path: '/api/ideas/generate',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiNotificationsDispatchRoute =
   ApiNotificationsDispatchRouteImport.update({
     id: '/api/notifications/dispatch',
     path: '/api/notifications/dispatch',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPaymentArcaCallbackRoute = ApiPaymentArcaCallbackRouteImport.update({
-  id: '/api/payment/arca-callback',
-  path: '/api/payment/arca-callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPaymentIdramCallbackRoute = ApiPaymentIdramCallbackRouteImport.update({
-  id: '/api/payment/idram-callback',
-  path: '/api/payment/idram-callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPaymentTelcellCallbackRoute =
-  ApiPaymentTelcellCallbackRouteImport.update({
-    id: '/api/payment/telcell-callback',
-    path: '/api/payment/telcell-callback',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiStaffAccountsRoute = ApiStaffAccountsRouteImport.update({
@@ -143,11 +117,6 @@ const ApiVoicePostCallRoute = ApiVoicePostCallRouteImport.update({
 const ApiVoiceToursRoute = ApiVoiceToursRouteImport.update({
   id: '/api/voice/tours',
   path: '/api/voice/tours',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiIdeasRunsRunIdRoute = ApiIdeasRunsRunIdRouteImport.update({
-  id: '/api/ideas/runs/$runId',
-  path: '/api/ideas/runs/$runId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -166,15 +135,10 @@ export interface FileRoutesByFullPath {
   '/tours/$id': typeof ToursIdRoute
   '/api/bookings/lookup': typeof ApiBookingsLookupRoute
   '/api/health/setup': typeof ApiHealthSetupRoute
-  '/api/ideas/generate': typeof ApiIdeasGenerateRoute
   '/api/notifications/dispatch': typeof ApiNotificationsDispatchRoute
-  '/api/payment/arca-callback': typeof ApiPaymentArcaCallbackRoute
-  '/api/payment/idram-callback': typeof ApiPaymentIdramCallbackRoute
-  '/api/payment/telcell-callback': typeof ApiPaymentTelcellCallbackRoute
   '/api/staff/accounts': typeof ApiStaffAccountsRoute
   '/api/voice/post-call': typeof ApiVoicePostCallRoute
   '/api/voice/tours': typeof ApiVoiceToursRoute
-  '/api/ideas/runs/$runId': typeof ApiIdeasRunsRunIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -191,15 +155,10 @@ export interface FileRoutesByTo {
   '/tours/$id': typeof ToursIdRoute
   '/api/bookings/lookup': typeof ApiBookingsLookupRoute
   '/api/health/setup': typeof ApiHealthSetupRoute
-  '/api/ideas/generate': typeof ApiIdeasGenerateRoute
   '/api/notifications/dispatch': typeof ApiNotificationsDispatchRoute
-  '/api/payment/arca-callback': typeof ApiPaymentArcaCallbackRoute
-  '/api/payment/idram-callback': typeof ApiPaymentIdramCallbackRoute
-  '/api/payment/telcell-callback': typeof ApiPaymentTelcellCallbackRoute
   '/api/staff/accounts': typeof ApiStaffAccountsRoute
   '/api/voice/post-call': typeof ApiVoicePostCallRoute
   '/api/voice/tours': typeof ApiVoiceToursRoute
-  '/api/ideas/runs/$runId': typeof ApiIdeasRunsRunIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -217,15 +176,10 @@ export interface FileRoutesById {
   '/tours/$id': typeof ToursIdRoute
   '/api/bookings/lookup': typeof ApiBookingsLookupRoute
   '/api/health/setup': typeof ApiHealthSetupRoute
-  '/api/ideas/generate': typeof ApiIdeasGenerateRoute
   '/api/notifications/dispatch': typeof ApiNotificationsDispatchRoute
-  '/api/payment/arca-callback': typeof ApiPaymentArcaCallbackRoute
-  '/api/payment/idram-callback': typeof ApiPaymentIdramCallbackRoute
-  '/api/payment/telcell-callback': typeof ApiPaymentTelcellCallbackRoute
   '/api/staff/accounts': typeof ApiStaffAccountsRoute
   '/api/voice/post-call': typeof ApiVoicePostCallRoute
   '/api/voice/tours': typeof ApiVoiceToursRoute
-  '/api/ideas/runs/$runId': typeof ApiIdeasRunsRunIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -244,15 +198,10 @@ export interface FileRouteTypes {
     | '/tours/$id'
     | '/api/bookings/lookup'
     | '/api/health/setup'
-    | '/api/ideas/generate'
     | '/api/notifications/dispatch'
-    | '/api/payment/arca-callback'
-    | '/api/payment/idram-callback'
-    | '/api/payment/telcell-callback'
     | '/api/staff/accounts'
     | '/api/voice/post-call'
     | '/api/voice/tours'
-    | '/api/ideas/runs/$runId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -269,15 +218,10 @@ export interface FileRouteTypes {
     | '/tours/$id'
     | '/api/bookings/lookup'
     | '/api/health/setup'
-    | '/api/ideas/generate'
     | '/api/notifications/dispatch'
-    | '/api/payment/arca-callback'
-    | '/api/payment/idram-callback'
-    | '/api/payment/telcell-callback'
     | '/api/staff/accounts'
     | '/api/voice/post-call'
     | '/api/voice/tours'
-    | '/api/ideas/runs/$runId'
   id:
     | '__root__'
     | '/'
@@ -294,15 +238,10 @@ export interface FileRouteTypes {
     | '/tours/$id'
     | '/api/bookings/lookup'
     | '/api/health/setup'
-    | '/api/ideas/generate'
     | '/api/notifications/dispatch'
-    | '/api/payment/arca-callback'
-    | '/api/payment/idram-callback'
-    | '/api/payment/telcell-callback'
     | '/api/staff/accounts'
     | '/api/voice/post-call'
     | '/api/voice/tours'
-    | '/api/ideas/runs/$runId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -320,15 +259,10 @@ export interface RootRouteChildren {
   ToursIdRoute: typeof ToursIdRoute
   ApiBookingsLookupRoute: typeof ApiBookingsLookupRoute
   ApiHealthSetupRoute: typeof ApiHealthSetupRoute
-  ApiIdeasGenerateRoute: typeof ApiIdeasGenerateRoute
   ApiNotificationsDispatchRoute: typeof ApiNotificationsDispatchRoute
-  ApiPaymentArcaCallbackRoute: typeof ApiPaymentArcaCallbackRoute
-  ApiPaymentIdramCallbackRoute: typeof ApiPaymentIdramCallbackRoute
-  ApiPaymentTelcellCallbackRoute: typeof ApiPaymentTelcellCallbackRoute
   ApiStaffAccountsRoute: typeof ApiStaffAccountsRoute
   ApiVoicePostCallRoute: typeof ApiVoicePostCallRoute
   ApiVoiceToursRoute: typeof ApiVoiceToursRoute
-  ApiIdeasRunsRunIdRoute: typeof ApiIdeasRunsRunIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -431,39 +365,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ideas/generate': {
-      id: '/api/ideas/generate'
-      path: '/api/ideas/generate'
-      fullPath: '/api/ideas/generate'
-      preLoaderRoute: typeof ApiIdeasGenerateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/notifications/dispatch': {
       id: '/api/notifications/dispatch'
       path: '/api/notifications/dispatch'
       fullPath: '/api/notifications/dispatch'
       preLoaderRoute: typeof ApiNotificationsDispatchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/payment/arca-callback': {
-      id: '/api/payment/arca-callback'
-      path: '/api/payment/arca-callback'
-      fullPath: '/api/payment/arca-callback'
-      preLoaderRoute: typeof ApiPaymentArcaCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/payment/idram-callback': {
-      id: '/api/payment/idram-callback'
-      path: '/api/payment/idram-callback'
-      fullPath: '/api/payment/idram-callback'
-      preLoaderRoute: typeof ApiPaymentIdramCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/payment/telcell-callback': {
-      id: '/api/payment/telcell-callback'
-      path: '/api/payment/telcell-callback'
-      fullPath: '/api/payment/telcell-callback'
-      preLoaderRoute: typeof ApiPaymentTelcellCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/staff/accounts': {
@@ -487,13 +393,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVoiceToursRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ideas/runs/$runId': {
-      id: '/api/ideas/runs/$runId'
-      path: '/api/ideas/runs/$runId'
-      fullPath: '/api/ideas/runs/$runId'
-      preLoaderRoute: typeof ApiIdeasRunsRunIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -512,15 +411,10 @@ const rootRouteChildren: RootRouteChildren = {
   ToursIdRoute: ToursIdRoute,
   ApiBookingsLookupRoute: ApiBookingsLookupRoute,
   ApiHealthSetupRoute: ApiHealthSetupRoute,
-  ApiIdeasGenerateRoute: ApiIdeasGenerateRoute,
   ApiNotificationsDispatchRoute: ApiNotificationsDispatchRoute,
-  ApiPaymentArcaCallbackRoute: ApiPaymentArcaCallbackRoute,
-  ApiPaymentIdramCallbackRoute: ApiPaymentIdramCallbackRoute,
-  ApiPaymentTelcellCallbackRoute: ApiPaymentTelcellCallbackRoute,
   ApiStaffAccountsRoute: ApiStaffAccountsRoute,
   ApiVoicePostCallRoute: ApiVoicePostCallRoute,
   ApiVoiceToursRoute: ApiVoiceToursRoute,
-  ApiIdeasRunsRunIdRoute: ApiIdeasRunsRunIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,7 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { hy } from "date-fns/locale";
 import { MessageCircle, X } from "lucide-react";
-import { completeCheckout, type PaymentProvider } from "@/lib/payments";
+import { completeCheckout } from "@/lib/checkout";
 import { getTouristSnapshot } from "@/lib/admin";
 import {
   bookingSummary,
@@ -27,7 +27,6 @@ type BookingDraft = {
   children: number;
   name: string;
   phone: string;
-  provider: PaymentProvider | null;
   step: "form" | "review" | "done";
   key: string;
   proof: string;
@@ -261,7 +260,6 @@ export function TourChat() {
       children: 0,
       name: tourist?.role === "tourist" ? tourist.fullName : "",
       phone: tourist?.role === "tourist" ? tourist.phone : "",
-      provider: null,
       step: "form",
       key,
       proof,
@@ -281,10 +279,6 @@ export function TourChat() {
       return;
     const party = bookingDraft.adults + bookingDraft.children;
     const price = bookingDraft.offer.price ?? 0;
-    if (price > 0 && !bookingDraft.provider) {
-      setBookingDraft({ ...bookingDraft, note: "Ընտրիր վճարման եղանակը։ Վճարումը սիմուլացված է։" });
-      return;
-    }
     if (bookingDraft.offer.cashbackPercent == null) {
       setBookingDraft({ ...bookingDraft, note: "Մեկնման տվյալները չբեռնվեցին։ Թիվ չեմ նշում։" });
       return;
@@ -407,7 +401,6 @@ export function TourChat() {
         return;
       }
       const result = await completeCheckout({
-        provider: bookingDraft.provider,
         tourId: bookingDraft.offer.tourId || "",
         tourTitle: bookingDraft.offer.title || "",
         passengerName: bookingDraft.name.trim(),
@@ -743,27 +736,9 @@ export function TourChat() {
                     />
                   </label>
                 </div>
-                {bookingDraft.offer.price != null && bookingDraft.offer.price > 0 && (
-                  <div className="grid gap-2">
-                    {(
-                      [
-                        ["idram", "Idram"],
-                        ["telcell", "Telcell"],
-                        ["arca", "ArCa / Visa"],
-                      ] as const
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${bookingDraft.provider === id ? "border-primary bg-background" : "border-border"}`}
-                        onClick={() => setBookingDraft({ ...bookingDraft, provider: id, note: "" })}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    <p className="text-xs text-muted-foreground">Վճարումը սիմուլացված է։</p>
-                  </div>
-                )}
+                <p className="text-xs text-muted-foreground">
+                  Առցանց վճարում դեռ չկա. ամրագրումը գրանցվում է առանց վճարման։
+                </p>
                 {bookingDraft.note && (
                   <p className="text-sm text-destructive">{bookingDraft.note}</p>
                 )}
@@ -794,13 +769,6 @@ export function TourChat() {
                         party > 30
                       ) {
                         setBookingDraft({ ...bookingDraft, note: "Մասնակիցների թիվը 1-ից 30 է։" });
-                        return;
-                      }
-                      if ((bookingDraft.offer.price ?? 0) > 0 && !bookingDraft.provider) {
-                        setBookingDraft({
-                          ...bookingDraft,
-                          note: "Ընտրիր վճարման եղանակը։ Վճարումը սիմուլացված է։",
-                        });
                         return;
                       }
                       setBookingDraft({ ...bookingDraft, step: "review", note: "" });

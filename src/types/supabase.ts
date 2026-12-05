@@ -4,12 +4,14 @@ import type {
   LoyaltyKind,
   PaymentProviderName,
   PaymentState,
-  TourIdeaInput,
-  TourIdeaResult,
-  TourIdeaStatus,
   TourStatus,
   UserRole,
 } from "@/types";
+
+// The tour_ideas table is kept in the database; the app no longer generates or reads ideas.
+type TourIdeaInput = Record<string, unknown>;
+type TourIdeaResult = Record<string, unknown>;
+type TourIdeaStatus = "draft" | "approved" | "rejected";
 
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 

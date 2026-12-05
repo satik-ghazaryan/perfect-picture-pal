@@ -30,8 +30,7 @@
 5. **Հավատարմություն.** հետվճար վճարված գումարից, միավորների ծախսում հաջորդ ամրագրման ժամանակ (1 միավոր = 1 ֏)։ Միավորները կապված են հաշվին, ոչ թե հեռախոսահամարին։
 6. **Առանց հաշվի արված ամրագրումները** ինքնաշխատ կցվում են հաշվին նույն սարքից մուտք գործելիս, կամ ձեռքով՝ տոմսի կոդով և հեռախոսով։
 7. **Աշխատակիցների տվյալների բացահայտում ըստ ժամանակի.** զբոսավարի և վարորդի անունը ուղևորը տեսնում է մեկնումից մեկ օր առաջ։
-8. **AI տուրերի գաղափարներ.** LangGraph գործակալը հետազոտում է վայրերը, հաշվում երթուղու կիլոմետրերը և առաջարկում գին ադմինին։
-9. **AI չատ կայքում և Telegram-ում.** պատասխանում է միայն իրական տուրերի և մեկնումների տվյալներով, հիշում է զրույցը։
+8. **AI չատ կայքում և Telegram-ում.** պատասխանում է միայն իրական տուրերի և մեկնումների տվյալներով, հիշում է զրույցը։
 
 ## Ճարտարապետություն
 
@@ -51,7 +50,6 @@ flowchart LR
 
   subgraph Render[Render · FastAPI]
     BOT[Telegram webhook<br/>չատ և ամրագրում]
-    AGENT[LangGraph գործակալ<br/>տուրերի գաղափարներ]
   end
 
   subgraph Supabase[Supabase · Postgres]
@@ -71,8 +69,6 @@ flowchart LR
   API --> BOT
   BOT -->|service key| FN
   BOT --> OAI
-  AGENT --> OAI
-  API --> AGENT
   FN --> DB
 ```
 
@@ -88,7 +84,7 @@ flowchart LR
 | ------------ | --------------------------------------------------------- |
 | Կայք         | TanStack Start, React 19, TypeScript, Tailwind, shadcn/ui |
 | Բազա և մուտք | Supabase (Postgres, Auth, Storage, RLS)                   |
-| Backend      | Python 3.11, FastAPI, LangGraph, OpenAI                   |
+| Backend      | Python 3.11, FastAPI, OpenAI                              |
 | Բոտ          | Telegram Bot API (webhook)                                |
 | Տեղադրում    | Vercel (կայք), Render (backend)                           |
 | Ստուգումներ  | bun test, pytest, ruff, ESLint, GitHub Actions            |
@@ -100,7 +96,6 @@ src/routes/          էջեր և API (/admin, /guide, /driver, /profile, /tours/
 src/components/      React բաղադրիչներ
 src/lib/             բիզնես տրամաբանություն և Supabase կանչեր
 backend/             FastAPI: Telegram բոտ, AI չատ, տուրերի գաղափարների գործակալ
-backend/agent/       LangGraph գործակալ, երթուղու հաշվարկ, գնագոյացում
 supabase/migrations/ բազայի սխեման և ֆունկցիաները, ըստ հերթականության
 supabase/tests/      բազայի ավտոմատ թեստեր
 scripts/             օգնող սկրիպտներ (բազայի ստուգում, ադմինի գաղտնաբառ)
@@ -140,15 +135,15 @@ Live սերվերները ցույց են տալիս, թե արդյոք բոլո
 ## Տեղադրում
 
 1. **Supabase.** SQL Editor-ում գործարկեք `supabase/migrations/` ֆայլերը ըստ անվան հերթականության։
-2. **Vercel (կայք).** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PYTHON_BACKEND_URL`, `IDEAS_API_SECRET`, `CHAT_INTENT_API_SECRET`։
-3. **Render (backend, [render.yaml](render.yaml)).** `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `PUBLIC_SITE_URL`, `IDEAS_API_SECRET`, `CHAT_INTENT_API_SECRET`, `CORS_ORIGINS`։
+2. **Vercel (կայք).** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PYTHON_BACKEND_URL`, `CHAT_INTENT_API_SECRET`։
+3. **Render (backend, [render.yaml](render.yaml)).** `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `PUBLIC_SITE_URL`, `CHAT_INTENT_API_SECRET`, `CORS_ORIGINS`։
 4. Բացեք `/api/health/setup` և `/health/setup`։ Երկուսն էլ պետք է ցույց տան `"ok": true`։
 
 Բոլոր կարգավորումների նկարագրությունը՝ [.env.example](.env.example)։
 
 ## Սահմանափակումներ և հաջորդ քայլեր
 
-- **Վճարումներ.** Idram, Telcell և ArCa ինտեգրացիաները փորձնական ռեժիմում են (`VITE_PAYMENT_MODE`)։ Իրական վճարման համար պետք է պայմանագիր վճարային համակարգի հետ։ Telegram-ի ամրագրումները պահվում են «Սպասում» վճարման կարգավիճակով։
+- **Վճարումներ.** Առցանց վճարում դեռ չկա. կայքի ամրագրումները պահվում են առանց վճարման կարգավիճակի, իսկ Telegram-ի ամրագրումները՝ «Սպասում» կարգավիճակով։ Իրական վճարման համակարգը կավելացվի առանձին։
 - **SMS և WhatsApp.** տոմսի ուղարկումը պատրաստ է, բայց առանց պրովայդերի բանալիների աշխատում է թեստային ռեժիմում, և տոմսն այդ մասին ազնվորեն նշում է։
 - **Հեռախոսի հաստատում SMS կոդով** կավելանա SMS պրովայդերի հետ միասին։ Մինչ այդ ամրագրումները հաշվին կցվում են միայն ապացույցով (նույն սարք կամ տոմսի կոդ + հեռախոս)։
 

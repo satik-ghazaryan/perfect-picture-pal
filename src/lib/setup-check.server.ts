@@ -7,7 +7,6 @@ const GROUPS = {
   bookingLookup: [["SUPABASE_SERVICE_ROLE_KEY"]],
   backend: [["PYTHON_BACKEND_URL"]],
   chat: [["CHAT_INTENT_API_SECRET"]],
-  ideas: [["IDEAS_API_SECRET"]],
 } as const;
 
 export type SetupStatus = { ok: boolean; settings: Record<keyof typeof GROUPS, boolean> };

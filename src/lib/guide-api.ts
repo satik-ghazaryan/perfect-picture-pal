@@ -119,8 +119,8 @@ function seedBookings(): BookingRecord[] {
       status: "booked",
       adults: 1,
       children: 0,
-      paymentProvider: "idram",
-      paymentStatus: "SUCCESS",
+      paymentProvider: null,
+      paymentStatus: null,
       amount: 12000,
       attendance: null,
     },
@@ -134,8 +134,8 @@ function seedBookings(): BookingRecord[] {
       status: "booked",
       adults: 2,
       children: 1,
-      paymentProvider: "telcell",
-      paymentStatus: "PENDING",
+      paymentProvider: null,
+      paymentStatus: null,
       amount: 36000,
       attendance: null,
     },
@@ -169,24 +169,6 @@ function normalizeBooking(booking: BookingRecord): BookingRecord {
   const paymentStatus = paymentStatusOf(booking.paymentStatus);
   const amount = typeof booking.amount === "number" ? booking.amount : 0;
   const attendance = attendanceOf(booking.attendance);
-  if (booking.id === "local-b1" && paymentProvider === null && amount === 0) {
-    return {
-      ...booking,
-      paymentProvider: "idram",
-      paymentStatus: "SUCCESS",
-      amount: 12000,
-      attendance,
-    };
-  }
-  if (booking.id === "local-b2" && paymentProvider === null && amount === 0) {
-    return {
-      ...booking,
-      paymentProvider: "telcell",
-      paymentStatus: "PENDING",
-      amount: 36000,
-      attendance,
-    };
-  }
   return { ...booking, paymentProvider, paymentStatus, amount, attendance };
 }
 
@@ -678,8 +660,6 @@ export async function registerBooking(input: {
   adults: number;
   children: number;
   ticketCode: string;
-  paymentProvider?: PaymentProviderName | null;
-  paymentStatus?: PaymentState | null;
   amount?: number;
 }) {
   if (!supabase) {
@@ -697,8 +677,8 @@ export async function registerBooking(input: {
       status: "booked",
       adults: input.adults,
       children: input.children,
-      paymentProvider: input.paymentProvider ?? null,
-      paymentStatus: input.paymentStatus ?? null,
+      paymentProvider: null,
+      paymentStatus: null,
       amount: input.amount ?? 0,
       attendance: null,
     };
@@ -715,20 +695,7 @@ export async function registerBooking(input: {
     p_children: input.children,
   });
   if (error || !data) throw new Error("Ամրագրումը չպահպանվեց։");
-  if (input.paymentProvider && input.paymentStatus) {
-    await supabase.rpc("set_booking_payment", {
-      p_ticket_code: input.ticketCode,
-      p_provider: input.paymentProvider,
-      p_status: input.paymentStatus,
-      p_amount: input.amount ?? 0,
-    });
-  }
-  return mapBooking({
-    ...data,
-    payment_provider: input.paymentProvider ?? data.payment_provider,
-    payment_status: input.paymentStatus ?? data.payment_status,
-    amount: input.amount ?? data.amount,
-  });
+  return mapBooking({ ...data, amount: input.amount ?? data.amount });
 }
 
 export async function checkInPassenger(

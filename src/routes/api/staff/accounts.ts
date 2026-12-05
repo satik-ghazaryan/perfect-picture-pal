@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { methodNotAllowed } from "@/lib/ideas-proxy.server";
+import { methodNotAllowed } from "@/lib/admin-request.server";
 import {
   handleCreateStaffAccount,
   handleListDisabledStaff,

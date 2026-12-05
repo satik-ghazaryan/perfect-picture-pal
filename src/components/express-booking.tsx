@@ -2,7 +2,7 @@ import { TicketQr } from "@/components/ticket-qr";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { format, parseISO } from "date-fns";
 import { hy } from "date-fns/locale";
-import { Check, CreditCard, Minus, Plus, Smartphone, Ticket, Wallet } from "lucide-react";
+import { Minus, Plus, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,7 +28,7 @@ import {
   quoteCheckout,
   subscribeLoyalty,
 } from "@/lib/loyalty";
-import { completeCheckout, type CheckoutSuccess } from "@/lib/payments";
+import { completeCheckout, type CheckoutSuccess } from "@/lib/checkout";
 import {
   listBookableDepartures,
   localDateISO,
@@ -37,7 +37,6 @@ import {
 import { DEPARTURE_CLOSED_MESSAGE, departureBookingClosed } from "@/lib/departure-deadline";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { DepartureCrew } from "@/components/departure-crew";
-import { TestModeNotice } from "@/components/test-mode-notice";
 import { TouristAuthForm } from "@/components/tourist-auth";
 import {
   getAdminServerSnapshot,
@@ -57,14 +56,6 @@ import {
   UNASSIGNED_SCHEDULE_LABEL,
 } from "@/lib/booking-departure";
 
-const methods = [
-  { id: "idram", label: "Idram", hint: "Էլեկտրոնային դրամապանակ", icon: Wallet },
-  { id: "telcell", label: "Telcell", hint: "Էլեկտրոնային դրամապանակ", icon: Smartphone },
-  { id: "arca", label: "ArCa / Visa", hint: "Բանկային քարտ", icon: CreditCard },
-] as const;
-
-type MethodId = (typeof methods)[number]["id"];
-
 function validPhone(value: string) {
   const digits = value.replace(/\D/g, "");
   return digits.length >= 8 && digits.length <= 15;
@@ -80,7 +71,6 @@ export function BookingPanel({ tour }: { tour: Tour }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
-  const [method, setMethod] = useState<MethodId | null>(null);
   const [code, setCode] = useState("");
   const [seat, setSeat] = useState<number | null>(null);
   const [receipt, setReceipt] = useState<CheckoutSuccess | null>(null);
@@ -190,7 +180,6 @@ export function BookingPanel({ tour }: { tour: Tour }) {
     remote && selected && departureBookingClosed(selected.departureDate, tour.departureTime, clock),
   );
   const low = seatLimit > 0 && seatLimit <= 5;
-  const selectedMethod = methods.find((item) => item.id === method);
 
   const changeParty = (key: "adults" | "children", delta: number) => {
     setParty((current) => {
@@ -207,7 +196,6 @@ export function BookingPanel({ tour }: { tour: Tour }) {
     setPhone(tourist?.phone ?? "");
     setAuthOpen(false);
     setError("");
-    setMethod(null);
     setCode("");
     setSeat(null);
     setReceipt(null);
@@ -245,24 +233,17 @@ export function BookingPanel({ tour }: { tour: Tour }) {
     setStep(2);
   };
 
-  const confirmPayment = async () => {
+  const confirmBooking = async () => {
     if (remote ? !selected : !bookingDayAssigned(tour.day)) {
       const message = remote ? "Հասանելի մեկնում չկա։" : UNASSIGNED_SCHEDULE_LABEL;
       setError(message);
       toast.error(message);
       return;
     }
-    if (!coveredByPoints && !method) {
-      setError("Ընտրեք վճարման եղանակը։");
-      toast.error("Ընտրեք վճարման եղանակը։");
-      return;
-    }
     setError("");
     setQuoteHold({ balance: liveBalance, credit: creditApplied, usePoints: pointsOn });
     setSaving(true);
-    const toastId = toast.loading(
-      coveredByPoints ? "Տոմսը ձևավորվում է…" : "Վճարումը սպասման մեջ է…",
-    );
+    const toastId = toast.loading("Տոմսը ձևավորվում է…");
     try {
       const key = confirmationKey || crypto.randomUUID();
       const proof = confirmationProof || crypto.randomUUID();
@@ -272,7 +253,6 @@ export function BookingPanel({ tour }: { tour: Tour }) {
       }
       const checkout = () =>
         completeCheckout({
-          provider: method,
           tourId: tour.id,
           tourTitle: tour.title_hy,
           passengerName: name.trim(),
@@ -474,11 +454,11 @@ export function BookingPanel({ tour }: { tour: Tour }) {
             <DialogTitle>{step === 3 ? "Ամրագրումը հաստատված է" : "Արագ ամրագրում"}</DialogTitle>
             <DialogDescription>
               {step === 1 && "Քայլ 1 / 3 · Կոնտակտային տվյալներ"}
-              {step === 2 && "Քայլ 2 / 3 · Վճարման եղանակ"}
+              {step === 2 && "Քայլ 2 / 3 · Ամրագրման հաստատում"}
               {step === 3 && "Քայլ 3 / 3 · Թվային տոմս"}
             </DialogDescription>
             <p className="text-xs font-medium text-muted-foreground">
-              Վճարումը սիմուլացված է. իրական գումար չի գանձվում։
+              Առցանց վճարում դեռ չկա. ամրագրումը գրանցվում է առանց վճարման։
             </p>
           </DialogHeader>
 
@@ -567,33 +547,6 @@ export function BookingPanel({ tour }: { tour: Tour }) {
 
           {step === 2 && (
             <div className="space-y-3">
-              {methods.map((item) => {
-                const Icon = item.icon;
-                const active = method === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setMethod(item.id);
-                      setError("");
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-colors",
-                      active ? "border-primary bg-primary-soft" : "border-border hover:bg-muted",
-                    )}
-                  >
-                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-card text-primary">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold">{item.label}</span>
-                      <span className="block text-xs text-muted-foreground">{item.hint}</span>
-                    </span>
-                    {active && <Check className="h-4 w-4 text-primary" />}
-                  </button>
-                );
-              })}
               {signedInTourist && balance > 0 && (
                 <div className="flex items-start gap-3 rounded-2xl border border-border px-3 py-3">
                   <Checkbox
@@ -648,29 +601,20 @@ export function BookingPanel({ tour }: { tour: Tour }) {
                   </p>
                 )}
                 <p className="flex justify-between">
-                  <span>Վճարման ենթակա</span>
+                  <span>Ընդհանուր գումար</span>
                   <span className="font-bold">{formatAmd(quote.payable)}</span>
                 </p>
                 {coveredByPoints ? (
                   <p className="text-muted-foreground">
-                    Տուրն ամբողջությամբ ծածկված է միավորներով։ Վճարման դարպասը բաց է թողնվում։
-                    Հետվճար՝ 0, որովհետև կանխիկ վճարում չկա։
+                    Տուրն ամբողջությամբ ծածկված է միավորներով։
                   </p>
-                ) : remote ? (
+                ) : remote ? null : (
                   <p className="text-muted-foreground">
-                    Ընտրված եղանակը միայն սիմուլացնում է վճարումը. իրական գումար չի գանձվում։
-                  </p>
-                ) : (
-                  <p className="text-muted-foreground">
-                    {quote.payable > 0 && method
-                      ? `${methods.find((item) => item.id === method)?.label} կգանձի ${formatAmd(quote.payable)}։ `
-                      : ""}
-                    Հետվճար այս վճարումից՝ +{quote.earn} միավոր ({cashback}%)
+                    Հետվճար այս ամրագրումից՝ +{quote.earn} միավոր ({cashback}%)
                   </p>
                 )}
               </div>
               {error && <p className="text-xs font-medium text-destructive">{error}</p>}
-              <TestModeNotice className="rounded-2xl" />
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button
                   type="button"
@@ -684,7 +628,7 @@ export function BookingPanel({ tour }: { tour: Tour }) {
                   type="button"
                   className="rounded-full font-bold"
                   disabled={saving || (remote ? !selected : !bookingDayAssigned(tour.day))}
-                  onClick={() => void confirmPayment()}
+                  onClick={() => void confirmBooking()}
                 >
                   {saving ? "Հաստատվում է" : coveredByPoints ? "Ստանալ տոմսը" : "Հաստատել"}
                 </Button>
@@ -733,7 +677,7 @@ export function BookingPanel({ tour }: { tour: Tour }) {
                       <span className="font-semibold">
                         {receipt?.coveredByPoints
                           ? `Միավորներով · ${formatAmd(0)}`
-                          : `${selectedMethod?.label ?? "Վճարում"} · ${formatAmd(receipt?.payable ?? quote.payable)}`}
+                          : `Չվճարված · ${formatAmd(receipt?.payable ?? quote.payable)}`}
                       </span>
                     </p>
                   </div>

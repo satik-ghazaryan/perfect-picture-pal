@@ -10,12 +10,10 @@ import {
   ChevronDown,
   ChevronUp,
   FileSpreadsheet,
-  Loader2,
   LogOut,
   Plus,
   Rotate3d,
   Settings,
-  Sparkles,
   Ticket,
   Trash2,
   UserRound,
@@ -127,21 +125,10 @@ import {
 import { downloadPassengerWorkbook } from "@/lib/passenger-export";
 import { coverImageToStore } from "@/lib/tour-cover-upload";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import {
-  formatStopTitleHy,
-  formatVerifyNoteHy,
-  generateTourIdeas,
-  normalizeResearch,
-  readCachedIdeaRun,
-  saveTourIdeaDraft,
-  searchStatusNote,
-} from "@/lib/tour-ideas";
-import type { TourIdeaInput, TourIdeaResearch, TourIdeaResult } from "@/types";
 
 const sections = [
   { id: "tours", label: "Տուրեր", icon: CalendarDays },
   { id: "virtual", label: "360° Վիրտուալ Տուրեր", icon: Rotate3d },
-  { id: "ideas", label: "Նոր տուրերի գաղափարներ", icon: Sparkles },
   { id: "staff", label: "Զբոսավարներ և Վարորդներ", icon: Users },
   { id: "tourists", label: "Զբոսաշրջիկներ", icon: UserRound },
   { id: "bookings", label: "Ամրագրումներ", icon: Ticket },
@@ -382,7 +369,6 @@ export function AdminDashboard({ session }: { session: AdminSession }) {
   const catalog = useSyncExternalStore(subscribeAdmin, getAdminSnapshot, getAdminServerSnapshot);
   const portal = useSyncExternalStore(subscribePortal, getPortalSnapshot, getPortalServerSnapshot);
   const [section, setSection] = useState<SectionId>("tours");
-  const [publishDraft, setPublishDraft] = useState<Draft | null>(null);
   const [remoteUsers, setRemoteUsers] = useState<DirectoryUser[]>([]);
   const [staffError, setStaffError] = useState("");
   const [remoteBookings, setRemoteBookings] = useState(portal.bookings);
@@ -482,8 +468,6 @@ export function AdminDashboard({ session }: { session: AdminSession }) {
           <ToursSection
             tours={catalog.tours}
             mode="departures"
-            seedDraft={publishDraft}
-            onSeedApplied={() => setPublishDraft(null)}
             loadError={catalog.catalogError}
             catalogStatus={catalog.catalogStatus}
           />
@@ -494,15 +478,6 @@ export function AdminDashboard({ session }: { session: AdminSession }) {
             mode="virtual"
             loadError={catalog.catalogError}
             catalogStatus={catalog.catalogStatus}
-          />
-        )}
-        {section === "ideas" && (
-          <IdeasSection
-            createdBy={session.id}
-            onPublish={(draft) => {
-              setPublishDraft(draft);
-              setSection("tours");
-            }}
           />
         )}
         {section === "staff" && (
@@ -708,15 +683,11 @@ function missingCopy(draft: Draft, code: LocaleCode) {
 function ToursSection({
   tours,
   mode,
-  seedDraft,
-  onSeedApplied,
   loadError,
   catalogStatus,
 }: {
   tours: ManagedTour[];
   mode: "departures" | "virtual";
-  seedDraft?: Draft | null;
-  onSeedApplied?: () => void;
   loadError?: string | null;
   catalogStatus?: "idle" | "loading" | "loaded" | "error";
 }) {
@@ -763,14 +734,6 @@ function ToursSection({
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!seedDraft || mode !== "departures") return;
-    setFormLang("hy");
-    clearCoverSelection();
-    setDraft(seedDraft);
-    onSeedApplied?.();
-  }, [seedDraft, mode, onSeedApplied]);
 
   useEffect(() => {
     return () => {
@@ -2311,9 +2274,7 @@ function BookingsSection({
     <section className="space-y-4">
       <div>
         <h1 className="text-2xl font-black tracking-tight">Ամրագրումներ</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Idram, Telcell և ArCa վճարումներ, գրանցում և եկամուտ
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">Գրանցված ամրագրումներ և եկամուտ</p>
       </div>
       {error && <p className="text-sm font-medium text-destructive">{error}</p>}
       {(unresolved.length > 0 || conflicts.length > 0) && (
@@ -2536,620 +2497,6 @@ function SettingsSection({
           {saving ? "Պահվում է" : "Պահպանել"}
         </Button>
       </form>
-    </section>
-  );
-}
-
-const ideaSeasons = [
-  { value: "spring", label: "Գարուն" },
-  { value: "summer", label: "Ամառ" },
-  { value: "autumn", label: "Աշուն" },
-  { value: "winter", label: "Ձմեռ" },
-] as const;
-
-const ideaAudiences = [
-  { value: "families", label: "Ընտանիքներ" },
-  { value: "couples", label: "Զույգեր" },
-  { value: "friends", label: "Ընկերներ" },
-  { value: "seniors", label: "Տարեցներ" },
-  { value: "mixed", label: "Խառը խումբ" },
-] as const;
-
-const ideaTourTypes = [
-  { value: "cultural", label: "Մշակութային" },
-  { value: "hiking", label: "Արշավային" },
-  { value: "extreme", label: "Էքստրեմալ" },
-  { value: "mixed", label: "Խառը" },
-] as const;
-
-function catalogTypeFromIdea(tourType: string): Tour["type"] {
-  if (tourType === "hiking") return "Արշավային";
-  if (tourType === "extreme") return "Էքստրեմալ";
-  return "Մշակութային";
-}
-
-function hoursToClock(start: string, hours: number) {
-  const [hourText, minuteText] = start.split(":");
-  const startMinutes = Number(hourText) * 60 + Number(minuteText);
-  if (!Number.isFinite(startMinutes)) return "19:00";
-  const total = Math.min(23 * 60 + 59, startMinutes + Math.round(hours * 60));
-  const hour = Math.floor(total / 60);
-  const minute = total % 60;
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
-function draftFromIdea(idea: TourIdeaResult, tourType: string): Draft {
-  const itinerary = idea.itinerary
-    .map((stop) => `${stop.time} | ${stop.title} | ${stop.description}`)
-    .join("\n");
-  const highlights = idea.highlights.filter((item) => item.trim());
-  return {
-    ...emptyDraft(false),
-    id: idea.id,
-    title: columnsToLocalized(idea.title_hy, idea.title_en, idea.title_ru),
-    summary: columnsToLocalized(idea.description_hy, idea.description_en, idea.description_ru),
-    region: columnsToLocalized(idea.location_hy, idea.location_en, idea.location_ru),
-    price: idea.price == null ? "" : String(idea.price),
-    type: catalogTypeFromIdea(tourType),
-    returnTime: hoursToClock("08:30", idea.duration_hours || 10),
-    itinerary:
-      itinerary ||
-      highlights
-        .map((item, index) => `${String(9 + index).padStart(2, "0")}:00 | ${item} | ${item}`)
-        .join("\n"),
-    highlights,
-  };
-}
-
-function safeHttpUrl(url: string) {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.toString();
-  } catch {
-    return "";
-  }
-  return "";
-}
-
-function marketPositionLabel(position: TourIdeaResult["market_position"]) {
-  if (position === "in_range") return "շուկայի միջակայքում";
-  if (position === "above_market") return "շուկայից բարձր";
-  if (position === "below_market") return "շուկայից ցածր";
-  return "շուկան անհայտ է";
-}
-
-function IdeasSection({
-  createdBy,
-  onPublish,
-}: {
-  createdBy: string;
-  onPublish: (draft: Draft) => void;
-}) {
-  const [form, setForm] = useState<TourIdeaInput>({
-    season: "summer",
-    target_audience: "families",
-    tour_type: "cultural",
-    duration_days: 1,
-    budget_amd: 15000,
-    departure_location: defaultSettings.departurePlace,
-    preferences: "",
-    count: 3,
-  });
-  const cachedRun = readCachedIdeaRun();
-  const [loading, setLoading] = useState(false);
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [ideas, setIdeas] = useState<TourIdeaResult[]>(cachedRun?.ideas ?? []);
-  const [summary, setSummary] = useState(cachedRun?.summary ?? "");
-  const [research, setResearch] = useState<TourIdeaResearch>(
-    cachedRun?.research ?? normalizeResearch(null),
-  );
-  const [lastInput, setLastInput] = useState<TourIdeaInput | null>(null);
-
-  const generate = async () => {
-    if (form.budget_amd <= 0) {
-      toast.error("Բյուջեն պետք է դրական թիվ լինի։");
-      return;
-    }
-    setLoading(true);
-    try {
-      const result = await generateTourIdeas(form);
-      setIdeas(result.ideas);
-      setSummary(result.research_summary);
-      setResearch(result.research);
-      setLastInput(form);
-      toast.success("Գաղափարները պատրաստ են");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Գաղափարները չգեներացվեցին։");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const saveDraft = async (idea: TourIdeaResult) => {
-    const payload = lastInput ?? form;
-    setSavingId(idea.id);
-    try {
-      await saveTourIdeaDraft(payload, [idea], createdBy);
-      toast.success("Draft-ը պահվեց");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Draft-ը չպահվեց։");
-    } finally {
-      setSavingId(null);
-    }
-  };
-
-  const searchNote = searchStatusNote(
-    research.search_status,
-    research.useful_result_count ?? research.results.length,
-  );
-
-  return (
-    <section className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-black tracking-tight">Նոր տուրերի գաղափարներ</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          AI գործակալ՝ Արմավիրից մեկօրյա երթուղիների առաջարկների համար
-        </p>
-      </div>
-      <form
-        className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void generate();
-        }}
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Սեզոն" id="idea-season">
-            <Select value={form.season} onValueChange={(season) => setForm({ ...form, season })}>
-              <SelectTrigger id="idea-season" className="rounded-2xl">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ideaSeasons.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Թիրախային լսարան" id="idea-audience">
-            <Select
-              value={form.target_audience}
-              onValueChange={(target_audience) => setForm({ ...form, target_audience })}
-            >
-              <SelectTrigger id="idea-audience" className="rounded-2xl">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ideaAudiences.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Տուրի տեսակ" id="idea-type">
-            <Select
-              value={form.tour_type}
-              onValueChange={(tour_type) => setForm({ ...form, tour_type })}
-            >
-              <SelectTrigger id="idea-type" className="rounded-2xl">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ideaTourTypes.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Տևողություն (օր)" id="idea-days">
-            <Input
-              id="idea-days"
-              inputMode="numeric"
-              value={String(form.duration_days)}
-              onChange={(event) => {
-                const value = Math.round(Number(event.target.value));
-                setForm({
-                  ...form,
-                  duration_days: Number.isFinite(value) ? Math.min(3, Math.max(1, value)) : 1,
-                });
-              }}
-              className="rounded-2xl"
-            />
-          </Field>
-          <Field label="Բյուջե (֏)" id="idea-budget">
-            <Input
-              id="idea-budget"
-              inputMode="numeric"
-              value={String(form.budget_amd)}
-              onChange={(event) => {
-                const value = Math.round(Number(event.target.value));
-                setForm({ ...form, budget_amd: Number.isFinite(value) ? Math.max(0, value) : 0 });
-              }}
-              className="rounded-2xl"
-            />
-          </Field>
-          <Field label="Մեկնման վայր" id="idea-from">
-            <Input
-              id="idea-from"
-              value={form.departure_location}
-              onChange={(event) => setForm({ ...form, departure_location: event.target.value })}
-              className="rounded-2xl"
-            />
-          </Field>
-          <Field label="Գաղափարների քանակ" id="idea-count">
-            <Input
-              id="idea-count"
-              inputMode="numeric"
-              value={String(form.count)}
-              onChange={(event) => {
-                const value = Math.round(Number(event.target.value));
-                setForm({
-                  ...form,
-                  count: Number.isFinite(value) ? Math.min(8, Math.max(1, value)) : 3,
-                });
-              }}
-              className="rounded-2xl"
-            />
-          </Field>
-        </div>
-        <Field label="Նախընտրություններ" id="idea-pref">
-          <Textarea
-            id="idea-pref"
-            value={form.preferences}
-            onChange={(event) => setForm({ ...form, preferences: event.target.value })}
-            className="min-h-24 rounded-2xl"
-            placeholder="Օրինակ՝ պատմական վայրեր և գինու համտես"
-          />
-        </Field>
-        <Button type="submit" className="rounded-full font-bold" disabled={loading}>
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Sparkles className="h-4 w-4" />
-          )}
-          {loading ? "Գեներացվում է" : "Գեներացնել"}
-        </Button>
-      </form>
-
-      {summary ? (
-        <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">{summary}</p>
-      ) : null}
-      {searchNote ? (
-        <p
-          className="rounded-2xl border border-border bg-accent px-4 py-3 text-sm font-semibold"
-          role="status"
-        >
-          {searchNote}
-        </p>
-      ) : null}
-
-      {research.queries.length > 0 ||
-      research.results.length > 0 ||
-      research.search_status ||
-      (research.place_candidates && research.place_candidates.length > 0) ||
-      (research.onewaytour_tours && research.onewaytour_tours.length > 0) ||
-      research.onewaytour_unavailable ? (
-        <details className="rounded-3xl border border-border bg-card p-4">
-          <summary className="cursor-pointer text-sm font-bold">Հետազոտության աղբյուրներ</summary>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {research.disclaimer || "Market reference only. Estimated."}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Tavily {research.provider_status?.tavily || "n/a"}
-            {` · key ${research.tavily_key_present || research.provider_status?.tavily_key_present ? "yes" : "no"}`}
-            {` · DDGS ${research.provider_status?.ddg || "n/a"}`}
-            {typeof research.useful_result_count === "number"
-              ? ` · useful ${research.useful_result_count}`
-              : ""}
-          </p>
-          {research.queries.length > 0 ? (
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-              {research.queries.map((query) => (
-                <li key={query}>{query}</li>
-              ))}
-            </ul>
-          ) : null}
-          {research.onewaytour_unavailable ? (
-            <p className="mt-2 text-xs text-muted-foreground">OneWayTour տվյալները անհասանելի են</p>
-          ) : null}
-          {research.onewaytour_tours && research.onewaytour_tours.length > 0 ? (
-            <div className="mt-3 space-y-3">
-              {(() => {
-                const matched = research.onewaytour_tours.filter((tour) => tour.matched);
-                const other = research.onewaytour_tours.filter((tour) => !tour.matched);
-                const renderTours = (tours: typeof research.onewaytour_tours) => (
-                  <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-                    {tours.map((tour) => {
-                      const href = safeHttpUrl(tour.url || "");
-                      return (
-                        <li key={`${tour.url}-${tour.name}`}>
-                          {href ? (
-                            <a
-                              href={href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="underline"
-                            >
-                              {tour.name || href}
-                            </a>
-                          ) : (
-                            <span>{tour.name}</span>
-                          )}
-                          {tour.price_amd ? ` · ${formatAmd(tour.price_amd)}` : ""}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                );
-                return (
-                  <>
-                    {matched.length > 0 ? (
-                      <div>
-                        <p className="text-xs font-semibold text-foreground">
-                          OneWayTour համընկնող տուրեր (շուկայական հղում)
-                        </p>
-                        {renderTours(matched)}
-                      </div>
-                    ) : null}
-                    {other.length > 0 ? (
-                      <div>
-                        <p className="text-xs font-semibold text-foreground">
-                          այլ մեկօրյա տուրեր (հղում)
-                        </p>
-                        {renderTours(other)}
-                      </div>
-                    ) : null}
-                  </>
-                );
-              })()}
-            </div>
-          ) : null}
-          {research.place_candidates && research.place_candidates.length > 0 ? (
-            <div className="mt-3">
-              <p className="text-xs font-semibold text-foreground">Կոնկրետ վայրեր</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-                {research.place_candidates.map((place) => {
-                  const osm = safeHttpUrl(place.osm_url || "");
-                  const wiki = safeHttpUrl(place.wiki_url || "");
-                  const source = safeHttpUrl(place.source_url || "");
-                  const fromOneWay = source.includes("onewaytour.com");
-                  return (
-                    <li key={`${place.name_en}-${place.osm_url || place.source_url || ""}`}>
-                      <span>
-                        {place.name_hy ? `${place.name_hy} / ${place.name_en}` : place.name_en}
-                      </span>
-                      {place.type ? ` · ${place.type}` : ""}
-                      {fromOneWay ? " · OneWayTour" : ""}
-                      {osm ? (
-                        <>
-                          {" · "}
-                          <a
-                            href={osm}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                          >
-                            OSM
-                          </a>
-                        </>
-                      ) : null}
-                      {wiki ? (
-                        <>
-                          {" · "}
-                          <a
-                            href={wiki}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                          >
-                            Wikipedia
-                          </a>
-                        </>
-                      ) : null}
-                      {fromOneWay && source ? (
-                        <>
-                          {" · "}
-                          <a
-                            href={source}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                          >
-                            տուր
-                          </a>
-                        </>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : null}
-          <div className="mt-3 space-y-2">
-            {research.results.map((hit) => {
-              const href = safeHttpUrl(hit.url);
-              return (
-                <p key={`${hit.url}-${hit.title}`} className="text-sm">
-                  {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold underline"
-                    >
-                      {hit.title || href}
-                    </a>
-                  ) : (
-                    <span className="font-semibold">{hit.title}</span>
-                  )}
-                  {hit.snippet ? (
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {hit.snippet}
-                    </span>
-                  ) : null}
-                </p>
-              );
-            })}
-          </div>
-        </details>
-      ) : null}
-
-      {ideas.length === 0 && !loading ? (
-        <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-          Դեռ գաղափարներ չկան։ Լրացրեք ձևը և սեղմեք գեներացնել։
-        </p>
-      ) : null}
-
-      <div className="space-y-3">
-        {ideas.map((idea) => (
-          <article key={idea.id} className="rounded-3xl border border-border bg-card p-4">
-            <h2 className="text-base font-bold leading-snug">{idea.title_hy}</h2>
-            <p className="mt-1 text-xs font-semibold text-muted-foreground">
-              {idea.title_en} · {idea.title_ru}
-            </p>
-            <p className="mt-2 text-sm text-foreground">{idea.description_hy}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{idea.description_en}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{idea.description_ru}</p>
-            <p className="mt-3 text-sm font-black">
-              {idea.price == null
-                ? "Գինը չի հաշվարկվել"
-                : `Առաջարկվող գին ${formatAmd(idea.price)}`}
-            </p>
-            {idea.price != null ? (
-              <>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Երթուղի {idea.route_km ?? 0} կմ · աղբյուր{" "}
-                  {(idea.km_source || "").toLowerCase().includes("osrm") ? "OSRM" : "estimate"}
-                  {" · տրանսպորտ "}
-                  {idea.route_km ?? 0} × {idea.transport_rate_per_km_amd ?? 600} ={" "}
-                  {formatAmd(idea.breakdown?.transport_amd ?? 0)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Արժեք/անձ (տրանսպորտ + 15000) / 17 ={" "}
-                  {formatAmd(
-                    idea.cost_per_person_amd ?? idea.profitability?.expense_per_person_amd ?? 0,
-                  )}
-                  {" · նվազագույն գին (+25%) "}
-                  {formatAmd(idea.min_price_amd ?? 0)}
-                  {" · վերջնական գին "}
-                  {formatAmd(idea.price)}
-                </p>
-              </>
-            ) : (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Խումբ {idea.profitability?.group_size ?? 17}
-              </p>
-            )}
-            {idea.geocoded_stops && idea.geocoded_stops.length > 0 ? (
-              <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-                {idea.geocoded_stops.map((stop) => (
-                  <li key={`${stop.name}-${stop.lat}-${stop.lon}`}>
-                    {stop.name} · {stop.lat}, {stop.lon} · {stop.coord_source || "Nominatim"}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {idea.price != null && idea.market && idea.market.offer_count > 0 ? (
-              <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                Մրցակիցներ՝ {formatAmd(idea.market.price_min_amd ?? 0)}–
-                {formatAmd(idea.market.price_max_amd ?? 0)} · մեր գինը {formatAmd(idea.price)} (
-                {marketPositionLabel(idea.market_position)})
-              </p>
-            ) : (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Գինը՝ ծախս × 1.25. մրցակիցների գները միայն տեղեկատվական են
-              </p>
-            )}
-            {idea.market?.offers?.length ? (
-              <ul className="mt-2 space-y-1 text-xs">
-                {idea.market.offers.map((offer) => {
-                  const href = safeHttpUrl(offer.url);
-                  return (
-                    <li key={`${offer.url}-${offer.title}`}>
-                      {href ? (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline"
-                        >
-                          {offer.title || href}
-                        </a>
-                      ) : (
-                        <span>{offer.title}</span>
-                      )}
-                      {offer.observed_price_amd ? ` · ${formatAmd(offer.observed_price_amd)}` : ""}
-                      {offer.observed_currency &&
-                      offer.observed_currency !== "AMD" &&
-                      offer.observed_amount
-                        ? ` · ${offer.observed_currency} ${offer.observed_amount}${offer.conversion_estimated ? " (estimated)" : ""}`
-                        : ""}
-                      {offer.found_on ? ` · ${offer.found_on}` : ""}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-            {idea.verify && idea.verify.length > 0 ? (
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-                {idea.verify.map((item) => (
-                  <li key={item}>verify: {formatVerifyNoteHy(item)}</li>
-                ))}
-              </ul>
-            ) : null}
-            {idea.budget_fit === "over" ? (
-              <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                Բյուջեից բարձր տարբերակ (գնահատված)
-              </p>
-            ) : null}
-            {idea.highlights.length > 0 ? (
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground">
-                {idea.highlights.map((item) => (
-                  <li key={item}>{formatVerifyNoteHy(item)}</li>
-                ))}
-              </ul>
-            ) : null}
-            {idea.itinerary.length > 0 ? (
-              <div className="mt-3 space-y-1 text-sm">
-                {idea.itinerary.map((stop) => (
-                  <p key={`${stop.time}-${stop.title}`}>
-                    <span className="font-bold">{stop.time}</span> · {formatStopTitleHy(stop)}
-                  </p>
-                ))}
-              </div>
-            ) : null}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-full"
-                disabled={savingId === idea.id}
-                onClick={() => void saveDraft(idea)}
-              >
-                {savingId === idea.id ? "Պահվում է" : "Պահպանել որպես Draft"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="rounded-full font-bold"
-                onClick={() => {
-                  onPublish(draftFromIdea(idea, lastInput?.tour_type ?? form.tour_type));
-                  toast.success("Ձևը լրացված է տուրերի բաժնում");
-                }}
-              >
-                Ավելացնել Տուրերի Ցանկում
-              </Button>
-            </div>
-          </article>
-        ))}
-      </div>
     </section>
   );
 }

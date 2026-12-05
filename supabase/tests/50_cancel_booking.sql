@@ -1,4 +1,5 @@
--- A tourist cancels their own booking 24+ hours ahead: seats, refund and points come back.
+-- A tourist cancels their own booking 24+ hours ahead: seats and points come back.
+-- Bookings are unpaid (no payment system yet), so there is nothing to refund.
 begin;
 create temporary table ids (name text primary key, id uuid);
 grant all on ids to authenticated;
@@ -33,7 +34,7 @@ do $$
 declare r jsonb;
 begin
   r := public.cancel_my_booking((select id from ids where name = 'mine'));
-  assert (r->>'ok')::boolean and (r->>'refund')::int = 16000 and (r->>'seats_released')::int = 2, 'cancel failed: ' || r::text;
+  assert (r->>'ok')::boolean and (r->>'refund')::int = 0 and (r->>'seats_released')::int = 2, 'cancel failed: ' || r::text;
   assert (r->>'points_removed')::int = 800, 'cashback not taken back: ' || r::text;
   assert (public.cancel_my_booking((select id from ids where name = 'mine'))->>'already')::boolean, 'second cancel not recognised';
 end
@@ -43,7 +44,7 @@ do $$
 begin
   assert (select available_seats from public.departures where id = 'b3f34215-fe83-4766-ac5f-7e484db26655') = 11, 'seats not returned';
   assert (select status from public.bookings where id = (select id from ids where name = 'mine')) = 'cancelled', 'status not cancelled';
-  assert (select payment_status from public.bookings where id = (select id from ids where name = 'mine')) = 'REFUNDED', 'not marked refunded';
+  assert (select payment_status from public.bookings where id = (select id from ids where name = 'mine')) is null, 'unpaid booking marked as paid or refunded';
   assert (select points from public.loyalty_accounts where phone = public.loyalty_key('11111111-1111-4111-8111-111111111111')) = 0, 'balance wrong';
 end
 $$;

@@ -29,7 +29,6 @@ ALL = [
     "SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY",
     "CHAT_INTENT_API_SECRET",
-    "IDEAS_API_SECRET",
 ]
 
 
@@ -49,10 +48,10 @@ def test_everything_in_place(monkeypatch):
 
 def test_missing_migration_and_setting_are_reported_without_values(monkeypatch):
     configure(monkeypatch)
-    monkeypatch.delenv("IDEAS_API_SECRET")
+    monkeypatch.delenv("CHAT_INTENT_API_SECRET")
     status = setup_check.setup_status(http=Http({"claim_guest_booking"}), now=1.0)
     assert status["ok"] is False
-    assert status["settings"]["ideas_api"] is False
+    assert status["settings"]["chat_api"] is False
     assert status["database"]["link_guest_bookings_function"] is False
     assert status["database"]["telegram_chats_table"] is True
     assert "value-0123456789" not in str(status)

@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { requireAdmin, jsonError } from "@/lib/ideas-proxy.server";
+import { requireAdmin, jsonError } from "@/lib/admin-request.server";
 import {
   createStaffAccountRecord,
   isDuplicateStaffAuthError,

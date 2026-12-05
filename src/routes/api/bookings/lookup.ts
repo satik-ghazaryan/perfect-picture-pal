@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleBookingLookup } from "@/lib/booking-lookup.server";
-import { methodNotAllowed } from "@/lib/ideas-proxy.server";
+import { methodNotAllowed } from "@/lib/admin-request.server";
 
 export const Route = createFileRoute("/api/bookings/lookup")({
   server: {

@@ -10,7 +10,6 @@ describe("website setup status", () => {
       SUPABASE_SERVICE_ROLE_KEY: "secret-value",
       PYTHON_BACKEND_URL: "https://api",
       CHAT_INTENT_API_SECRET: "a",
-      IDEAS_API_SECRET: "b",
     });
     assert.equal(status.ok, true);
   });
