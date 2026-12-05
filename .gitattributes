@@ -1,0 +1,7 @@
+# Keep LF line endings in every checkout (Prettier and CI expect LF, including on Windows).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
